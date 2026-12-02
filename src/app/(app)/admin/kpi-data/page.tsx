@@ -5,11 +5,12 @@ import { SNOWFLAKE_DATASETS } from '@/lib/kpi/queries';
 import { ADP_DATASET } from '@/lib/kpi/adp';
 import { dateTimeLabel } from '@/lib/kpi/format';
 import { AdminTabs } from '../admin-tabs';
-import { refreshKpisAction, uploadAdpAction } from './actions';
+import { snowflakeEnv } from '@/lib/kpi/snowflake';
+import { refreshKpisAction, uploadAdpAction, uploadBundleAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 
-type Search = { error?: string; refreshed?: string; adp?: string; from?: string; to?: string };
+type Search = { error?: string; refreshed?: string; adp?: string; from?: string; to?: string; bundle?: string; at?: string; missing?: string };
 
 export default async function KpiDataPage({ searchParams }: { searchParams: Promise<Search> }) {
   const s = await requirePagePermission('REFRESH_KPIS');
@@ -18,6 +19,8 @@ export default async function KpiDataPage({ searchParams }: { searchParams: Prom
   const q = await searchParams;
   const { freshness } = await loadKpiData([...SNOWFLAKE_DATASETS, ADP_DATASET]);
   const [ok, failed] = (q.refreshed ?? '').split('.').map(Number);
+  const snowflakeOn = snowflakeEnv().ok;
+  const at = q.at ? new Date(q.at) : null;
 
   return (
     <>
@@ -28,9 +31,14 @@ export default async function KpiDataPage({ searchParams }: { searchParams: Prom
       {q.refreshed && <p className="notice" role="status">{tk.refreshed(ok ?? 0, failed ?? 0)}</p>}
       {q.adp && <p className="notice" role="status">{tk.adpDone(Number(q.adp), q.from ?? '', q.to ?? '')}</p>}
 
-      <form action={refreshKpisAction} className="card" style={{ maxWidth: 640, marginBottom: 16 }}>
-        <button type="submit" style={{ marginTop: 0 }}>{tk.refresh}</button>
-        <p className="muted" style={{ margin: '8px 0 0', fontSize: 13 }}>{tk.refreshHelp}</p>
+      {q.bundle && <p className="notice" role="status">{tk.bundleDone(Number(q.bundle), at && !Number.isNaN(at.getTime()) ? dateTimeLabel(at, s.locale) : '', q.missing ?? '')}</p>}
+
+      <form action={uploadBundleAction} className="card" style={{ maxWidth: 640, marginBottom: 16 }}>
+        <h3 style={{ marginTop: 0 }}>{tk.bundleTitle}</h3>
+        <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>{tk.bundleIntro}</p>
+        <label htmlFor="bundle-file">{tk.bundleFile}</label>
+        <input id="bundle-file" name="file" type="file" accept=".json,application/json" required />
+        <div><button type="submit">{tk.bundleSend}</button></div>
       </form>
 
       <form action={uploadAdpAction} className="card" style={{ maxWidth: 640 }}>
@@ -41,6 +49,16 @@ export default async function KpiDataPage({ searchParams }: { searchParams: Prom
         <div><button type="submit">{tk.adpSend}</button></div>
       </form>
 
+      <div className="card" style={{ maxWidth: 640, marginTop: 16 }}>
+        <h3 style={{ marginTop: 0 }}>{tk.snowflakeTitle}</h3>
+        {snowflakeOn ? (
+          <form action={refreshKpisAction}>
+            <button type="submit" style={{ marginTop: 0 }}>{tk.refresh}</button>
+            <p className="muted" style={{ margin: '8px 0 0', fontSize: 13 }}>{tk.refreshHelp}</p>
+          </form>
+        ) : <p className="muted" style={{ margin: 0, fontSize: 13 }}>{tk.snowflakeOff}</p>}
+      </div>
+
       <h3>{t.kpi.sources}</h3>
       <div className="scroll">
         <table>
@@ -49,7 +67,7 @@ export default async function KpiDataPage({ searchParams }: { searchParams: Prom
             {freshness.map(f => (
               <tr key={f.dataset}>
                 <td style={{ fontFamily: 'monospace', fontSize: 13 }}>{f.dataset}</td>
-                <td>{f.source ?? (f.dataset === ADP_DATASET ? 'ADP' : 'SNOWFLAKE')}</td>
+                <td>{f.source === 'ARTIFACT' ? 'Claude' : f.source ?? '–'}</td>
                 <td>{f.okAt ? dateTimeLabel(f.okAt, s.locale) : <span className="pill missing">{tk.never}</span>}</td>
                 <td className="num">{f.rowCount?.toLocaleString(s.locale === 'es' ? 'es-US' : 'en-US') ?? '–'}</td>
                 <td className={f.lastFailure ? 'bad' : 'muted'}>

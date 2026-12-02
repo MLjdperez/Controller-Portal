@@ -6,7 +6,7 @@ The home page shows the Controller KPIs above trial balance status. It is a port
 | Who | Sees |
 |---|---|
 | `VIEW_KPIS` (Controller, CFO) | KPIs, drill-downs, Excel downloads of breakdowns |
-| `REFRESH_KPIS` (Controller) | Administration → KPI data: refresh now, upload ADP files |
+| `REFRESH_KPIS` (Controller) | Administration → KPI data: upload the dashboard data file and ADP files |
 | `VIEW_TB` | Trial balance status (unchanged, now below the KPIs) |
 
 The grants are added by migration `20261202000100_kpi_role_grants` and by `prisma/seed.ts` for new databases.
@@ -14,20 +14,41 @@ The grants are added by migration `20261202000100_kpi_role_grants` and by `prism
 ## How the data flows
 
 ```
-Snowflake (ANALYTICS) ──daily job / "Refresh now"──► KpiSnapshot rows (Postgres) ──► / and /kpis/[id]
-ADP exports (.xlsx)    ──upload on admin page────────►        〃
+Claude dashboard "Mama Lycha Controller KPIs" ──"Download data for portal"──► .json file ──upload──► KpiSnapshot rows ──► / and /kpis/[id]
+ADP exports (.xlsx) ───────────────────────────────────────────────────────────────────upload──►        〃
+Snowflake (optional, only if this server is given a service user) ──daily job / "Refresh now"──►        〃
 ```
 
 - The page **never queries Snowflake**. It reads the latest good snapshot of each dataset (`src/lib/kpi/load.ts`).
-- Each refresh stores one snapshot per dataset with row count, SHA-256 of the SQL, duration, and the error if it failed.
-  The last 7 good snapshots per dataset are kept; failures for 30 days. Every refresh and upload is in the audit log.
-- A dataset that has never loaded makes its KPIs read **Missing**, never 0. If the latest refresh failed, the page says
-  so and shows the older figures.
+- The usual path needs no Snowflake connection on the portal: the Claude dashboard runs the portal's 17 queries
+  (`px_*` sources, the same SQL as `queries.ts`) with the Controller's own Snowflake access in Claude and saves one
+  `.json` file. Large results are read in month ranges and joined. Cells stay as Snowflake text, so decimals are exact.
+- Each upload stores one snapshot per dataset, **dated when the file was exported**: an older file never replaces newer
+  data. The last 7 good snapshots per dataset are kept. Every upload is in the audit log with the file's SHA-256.
+- A dataset that has never loaded makes its KPIs read **Missing**, never 0.
+
+## Loading data each month
+
+1. Open the Claude dashboard "Mama Lycha Controller KPIs", scroll to **Data for the Controller Portal** at the bottom
+   and press **Download data for portal**. It takes a few minutes; the list shows each dataset as it loads. Accept the
+   download.
+2. In the portal: Administration → **KPI data** → **Dashboard data file** → choose the file → **Load data file**.
+   Or from a terminal: `npm run kpi:import:bundle -- "<file>.json" --as <controller email>`.
+3. When there are new ADP exports, load them in the same page (see "ADP People data" below).
+
+Do it after each close, or whenever you want fresher figures. The home page shows the export date ("Data as of").
+If the Claude dashboard's queries change, change `src/lib/kpi/queries.ts` the same way (the file's columns are checked
+on upload).
 
 Code: `src/lib/kpi/` — `queries.ts` (SQL), `snowflake.ts` (driver), `refresh.ts`, `adp.ts`, `engine.ts` (calculations),
 `defs.ts` (KPI catalog, EN/ES definitions), `views.ts` (breakdowns), `watch.ts`, `format.ts`.
 
-## 1. Snowflake service user (one time, as ACCOUNTADMIN or SECURITYADMIN)
+## Optional: direct Snowflake refresh
+
+Only if the portal is later given its own Snowflake access. Without these variables the admin page says the direct
+refresh is off and everything works from the data file.
+
+### 1. Snowflake service user (one time, as ACCOUNTADMIN or SECURITYADMIN)
 
 Generate a key pair on your machine (keep the private key out of the repo):
 
@@ -65,7 +86,7 @@ or grant at the database level with `grant select on future … in database ANAL
 
 The role is read-only: it can't write to Snowflake, and the portal never sends anything but the fixed SELECTs in `queries.ts`.
 
-## 2. Railway variables (web service)
+### 2. Railway variables (web service)
 
 Set these on the portal service (Variables tab), then redeploy:
 
@@ -81,7 +102,7 @@ Set these on the portal service (Variables tab), then redeploy:
 The deploy runs `prisma migrate deploy`, which adds the `KpiSnapshot` table and the new permissions.
 Then sign in as the Controller → Administration → **KPI data** → **Refresh from Snowflake now** (about a minute).
 
-## 3. Daily refresh (Railway cron service)
+### 3. Daily refresh (Railway cron service)
 
 In the same Railway project: **New → GitHub repo** (this repo) to make a second service, then on it:
 
@@ -93,7 +114,7 @@ In the same Railway project: **New → GitHub repo** (this repo) to make a secon
 The job exits 1 when any dataset fails, so the run shows red in Railway. You can run it by hand anywhere with the same
 variables: `npm run kpi:refresh` (or `npm run kpi:refresh -- gl_pl gl_bs` for some datasets).
 
-## 4. ADP People data
+## ADP People data
 
 ADP has no Snowflake feed, so People KPIs come from report exports:
 

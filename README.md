@@ -52,11 +52,12 @@ npm run db:verify:databook -- "<path>.xlsx"
 DATABOOK_PATH="<path>.xlsx" npm test   # also runs the acceptance suite (skipped without the file)
 ```
 
-Controller KPIs on the home page (Snowflake snapshots + ADP uploads): setup and operation in
+Controller KPIs on the home page (data file from the Claude dashboard + ADP uploads): setup and operation in
 [docs/KPI_DASHBOARD.md](docs/KPI_DASHBOARD.md).
 
 ```bash
-npm run kpi:refresh                                           # snapshot every Snowflake dataset (daily cron)
+npm run kpi:import:bundle -- "<file>.json" --as <controller email>   # data file from the Claude dashboard
+npm run kpi:refresh                                           # optional: direct Snowflake refresh
 npm run kpi:import:adp -- <census.xlsx> <timecard.xlsx>… --as <controller email>
 ```
 

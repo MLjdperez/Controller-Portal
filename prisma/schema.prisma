@@ -575,6 +575,7 @@ model ExchangeRate {
 enum KpiSource {
   SNOWFLAKE
   ADP
+  ARTIFACT
 }
 
 enum KpiSnapshotStatus {

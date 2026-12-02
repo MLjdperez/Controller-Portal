@@ -19,7 +19,8 @@
     "db:import:databook": "tsx --env-file-if-exists=.env scripts/import-databook.ts",
     "db:verify:databook": "tsx --env-file-if-exists=.env scripts/verify-databook.ts",
     "kpi:refresh": "tsx --env-file-if-exists=.env scripts/kpi-refresh.ts",
-    "kpi:import:adp": "tsx --env-file-if-exists=.env scripts/kpi-import-adp.ts"
+    "kpi:import:adp": "tsx --env-file-if-exists=.env scripts/kpi-import-adp.ts",
+    "kpi:import:bundle": "tsx --env-file-if-exists=.env scripts/kpi-import-bundle.ts"
   },
   "prisma": {
     "seed": "tsx --env-file-if-exists=.env prisma/seed.ts"

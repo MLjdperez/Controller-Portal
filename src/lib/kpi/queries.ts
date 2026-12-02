@@ -330,14 +330,14 @@ limit 300`,
   from ANALYTICS.ANALYTICS_CORE.MART_MARGIN_DAILY m
   left join ANALYTICS.ANALYTICS_CORE.MART_REVENUE_DAILY r on r.invoice_line_sk = m.invoice_line_sk and r.revenue_component = 'MERCHANDISE'
   join cust c on c.ar_division_no = m.ar_division_no and c.customer_no = m.customer_no
-  where m.transaction_date >= dateadd(month, -37, date_trunc('month', current_date())) and m.transaction_date <= current_date()
+  where m.transaction_date >= /*start*/dateadd(month, -37, date_trunc('month', current_date())) and m.transaction_date <= /*end*/current_date()
   group by 1, 2
 ), f as (
   select c.account, date_trunc('month', fp.ar_invoice_date) as mth,
     sum(fp.customer_freight_charge) as freight_billed, sum(fp.actual_vendor_freight_out) as freight_cost
   from ANALYTICS.ANALYTICS_CORE.MART_FREIGHT_PROFITABILITY fp
   join cust c on c.ar_division_no = fp.ar_division_no and c.customer_no = fp.customer_no
-  where fp.ar_invoice_date >= dateadd(month, -37, date_trunc('month', current_date()))
+  where fp.ar_invoice_date >= /*start*/dateadd(month, -37, date_trunc('month', current_date())) and fp.ar_invoice_date <= /*end*/current_date()
   group by 1, 2
 ), st as (
   select c.account, date_trunc('month', ro.route_date) as mth, count(*) as stops, sum(coalesce(rs.dwell_minutes, 0)) as dwell_minutes
@@ -345,7 +345,7 @@ limit 300`,
   join ANALYTICS.ANALYTICS_STAGING.STG_SAMSARA_ROUTES ro on ro.route_id = rs.route_id
   join ANALYTICS.ANALYTICS_CORE.INT_SAMSARA_PLACE_CUSTOMER_MATCH pm on pm.place_id = rs.place_id and pm.confidence in ('HIGH', 'MEDIUM') and not coalesce(pm.is_duplicate_to_remove, false)
   join cust c on c.customer_key = pm.sage_customer_key
-  where ro.route_date >= dateadd(month, -37, date_trunc('month', current_date())) and coalesce(rs.stop_state, '') not in ('skipped', 'unassigned')
+  where ro.route_date >= /*start*/dateadd(month, -37, date_trunc('month', current_date())) and ro.route_date <= /*end*/current_date() and coalesce(rs.stop_state, '') not in ('skipped', 'unassigned')
   group by 1, 2
 )
 select left(md5(s.account), 12) as account_id, s.account, to_char(s.mth, 'YYYY-MM-DD') as month,
@@ -367,7 +367,7 @@ order by 3, 7 desc`,
 from ANALYTICS.ANALYTICS_CORE.MART_MARGIN_DAILY m
 left join ANALYTICS.ANALYTICS_CORE.MART_REVENUE_DAILY r on r.invoice_line_sk = m.invoice_line_sk and r.revenue_component = 'MERCHANDISE'
 left join ANALYTICS.ANALYTICS_CORE.DIM_ITEM_V2 i on i.item_code = m.item_code
-where m.transaction_date >= dateadd(month, -37, date_trunc('month', current_date())) and m.transaction_date <= current_date()
+where m.transaction_date >= /*start*/dateadd(month, -37, date_trunc('month', current_date())) and m.transaction_date <= /*end*/current_date()
 group by 1, 2
 having sum(m.net_revenue) <> 0
 order by 2, 5 desc`,
@@ -381,7 +381,7 @@ order by 2, 5 desc`,
     o.first_invoice_date, o.is_complete_fill, o.quantity_ordered_revised_cases as ord_cs, o.quantity_shipped_cases as shp_cs, o.short_cause
   from ANALYTICS.ANALYTICS_CORE.FCT_ORDER_FULFILLMENT o
   left join ANALYTICS.ANALYTICS_CORE.DIM_CUSTOMER_V2 c on c.ar_division_no = o.ar_division_no and c.customer_no = o.customer_no
-  where o.is_countable_for_fill and o.order_date >= dateadd(month, -37, date_trunc('month', current_date())) and o.order_date < current_date()
+  where o.is_countable_for_fill and o.order_date >= /*start*/dateadd(month, -37, date_trunc('month', current_date())) and o.order_date < /*end*/current_date()
 ), g as (
   select *, case dayname(dateadd(day, 1, due0)) when 'Sat' then dateadd(day, 3, due0) when 'Sun' then dateadd(day, 2, due0) else dateadd(day, 1, due0) end as due from f
 )
