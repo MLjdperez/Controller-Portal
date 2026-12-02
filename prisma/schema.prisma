@@ -42,6 +42,10 @@ enum Permission {
   APPROVE_TB
   VIEW_AUDIT_LOG
   LOCK_PERIOD
+  /// Executive KPIs (operational dashboard from Snowflake and ADP snapshots).
+  VIEW_KPIS
+  /// Refresh the KPI snapshots from Snowflake and load ADP people data.
+  REFRESH_KPIS
 }
 
 model User {
@@ -70,6 +74,7 @@ model User {
   mappingsOk         AccountMapping[] @relation("MappingApprover")
   ownershipsApproved Ownership[]      @relation("OwnershipApprover")
   periodsLocked      EntityPeriod[]   @relation("PeriodLocker")
+  kpiSnapshots       KpiSnapshot[]    @relation("KpiSnapshotTaker")
 
   @@index([isActive])
 }
@@ -560,4 +565,40 @@ model ExchangeRate {
   period AccountingPeriod @relation(fields: [periodId], references: [id])
 
   @@unique([fromCurrency, toCurrency, periodId, rateType])
+}
+
+// ───────────────────────────── Executive KPIs (snapshots) ─────────────────────────────
+// Analytics, not records of account: figures of record are the Financial Statements.
+// Each refresh appends a snapshot per dataset; the page reads the latest OK one. Numbers in `rows`
+// are kept as decimal strings exactly as Snowflake returned them, and summed with decimal.js.
+
+enum KpiSource {
+  SNOWFLAKE
+  ADP
+}
+
+enum KpiSnapshotStatus {
+  OK
+  FAILED
+}
+
+model KpiSnapshot {
+  id          String            @id @default(cuid())
+  /// Stable dataset code, e.g. "gl_pl" (src/lib/kpi/datasets.ts).
+  dataset     String
+  source      KpiSource
+  status      KpiSnapshotStatus
+  takenAt     DateTime          @default(now())
+  rowCount    Int               @default(0)
+  /// Array of row objects, column names lower-case. Null when the refresh failed.
+  rows        Json?
+  /// SHA-256 of the SQL (Snowflake) or of the uploaded files (ADP), to tell versions apart.
+  sourceHash  String?
+  durationMs  Int?
+  error       String?
+  takenById   String?
+
+  takenBy User? @relation("KpiSnapshotTaker", fields: [takenById], references: [id])
+
+  @@index([dataset, status, takenAt])
 }

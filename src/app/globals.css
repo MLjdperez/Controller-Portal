@@ -78,3 +78,24 @@ button.secondary { background: var(--surface); color: var(--text); border: 1px s
 .issues { padding-left: 18px; font-size: 14px; }
 .issues li { margin: 4px 0; }
 .issues li.bad { color: var(--bad); }
+/* KPI dashboard */
+.kpi-summary { font-size: 15px; margin: 0 0 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; text-decoration: none; display: block; }
+.tile:hover { border-color: var(--accent); }
+.tile .label { font-size: 12px; color: var(--muted); }
+.tile .value { font-size: 24px; font-weight: 600; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.tile .change { font-size: 12px; display: flex; gap: 10px; }
+.good { color: var(--ok); } .bad { color: var(--bad); } .flat { color: var(--muted); }
+.watch { margin: 0 0 20px; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; }
+.watch li { display: flex; gap: 10px; align-items: baseline; }
+.watch li a { text-decoration: none; } .watch li a:hover { text-decoration: underline; }
+table.scorecard td:first-child a { text-decoration: none; } table.scorecard td:first-child a:hover { text-decoration: underline; }
+table.scorecard tr.group td { font-weight: 600; color: var(--muted); padding-top: 18px; border-bottom: 1px solid var(--muted); }
+.scope { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; margin-left: 6px; white-space: nowrap; }
+.spark { vertical-align: middle; }
+.trend { margin: 0 0 20px; max-width: 900px; }
+.legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--accent); }
+.swatch.py { border-top: 2px dashed var(--muted); }

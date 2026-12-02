@@ -52,6 +52,14 @@ npm run db:verify:databook -- "<path>.xlsx"
 DATABOOK_PATH="<path>.xlsx" npm test   # also runs the acceptance suite (skipped without the file)
 ```
 
+Controller KPIs on the home page (Snowflake snapshots + ADP uploads): setup and operation in
+[docs/KPI_DASHBOARD.md](docs/KPI_DASHBOARD.md).
+
+```bash
+npm run kpi:refresh                                           # snapshot every Snowflake dataset (daily cron)
+npm run kpi:import:adp -- <census.xlsx> <timecard.xlsx>… --as <controller email>
+```
+
 ## Data handling
 
 Financial source files (Databook, TBs, FA registers) are **never committed**: `.gitignore` blocks

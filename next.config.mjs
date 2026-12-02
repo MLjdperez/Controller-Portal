@@ -2,8 +2,11 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  // Trial balance uploads go through a server action; the parser also caps files at 10 MB.
-  experimental: { serverActions: { bodySizeLimit: '11mb' } },
+  // Uploads go through server actions: trial balances (parser caps files at 10 MB) and the ADP exports, which
+  // arrive together as one census plus several timecard files of 1–2 MB each.
+  experimental: { serverActions: { bodySizeLimit: '30mb' } },
+  // The Snowflake driver loads native and optional modules at runtime; bundling it breaks them.
+  serverExternalPackages: ['snowflake-sdk'],
   async headers() {
     return [{
       source: '/:path*',

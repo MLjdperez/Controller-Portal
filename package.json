@@ -17,7 +17,9 @@
     "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
     "db:studio": "prisma studio",
     "db:import:databook": "tsx --env-file-if-exists=.env scripts/import-databook.ts",
-    "db:verify:databook": "tsx --env-file-if-exists=.env scripts/verify-databook.ts"
+    "db:verify:databook": "tsx --env-file-if-exists=.env scripts/verify-databook.ts",
+    "kpi:refresh": "tsx --env-file-if-exists=.env scripts/kpi-refresh.ts",
+    "kpi:import:adp": "tsx --env-file-if-exists=.env scripts/kpi-import-adp.ts"
   },
   "prisma": {
     "seed": "tsx --env-file-if-exists=.env prisma/seed.ts"
@@ -35,6 +37,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
+    "snowflake-sdk": "^2.4.3",
     "zod": "^3.25.76"
   },
   "devDependencies": {

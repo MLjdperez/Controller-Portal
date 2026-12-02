@@ -48,12 +48,12 @@ export const ROLES: Record<RoleCode, { nameEn: string; nameEs: string; permissio
   CONTROLLER: {
     nameEn: 'Controller', nameEs: 'Contralor',
     permissions: ['ADMIN_USERS', 'ADMIN_ENTITIES', 'ADMIN_COA', 'APPROVE_MAPPING', 'VIEW_STATEMENTS',
-      'VIEW_TB', 'UPLOAD_TB', 'APPROVE_TB', 'VIEW_AUDIT_LOG', 'LOCK_PERIOD'],
+      'VIEW_TB', 'UPLOAD_TB', 'APPROVE_TB', 'VIEW_AUDIT_LOG', 'LOCK_PERIOD', 'VIEW_KPIS', 'REFRESH_KPIS'],
   },
   CFO: {
     nameEn: 'CFO', nameEs: 'Director financiero',
     permissions: ['ADMIN_USERS', 'APPROVE_MAPPING', 'VIEW_STATEMENTS', 'VIEW_TB', 'APPROVE_TB',
-      'VIEW_AUDIT_LOG', 'LOCK_PERIOD'],
+      'VIEW_AUDIT_LOG', 'LOCK_PERIOD', 'VIEW_KPIS'],
   },
   COLLABORATOR: {
     nameEn: 'Accounting collaborator', nameEs: 'Colaborador contable',
